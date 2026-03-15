@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Comparador de Precios</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0a0a0a; color: #f0ede8; font-family: 'Syne', sans-serif; min-height: 100vh; }
+  .glow { position: fixed; top: -200px; left: 50%; transform: translateX(-50%); width: 700px; height: 500px; background: radial-gradient(ellipse, rgba(255,140,0,0.13) 0%, transparent 70%); pointer-events: none; z-index: 0; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 60px 24px 80px; position: relative; z-index: 1; }
+  .header { text-align: center; margin-bottom: 48px; }
+  .badge { display: inline-block; background: rgba(255,140,0,0.15); border: 1px solid rgba(255,140,0,0.3); color: #ff8c00; font-size: 11px; font-family: 'DM Mono', monospace; letter-spacing: .15em; text-transform: uppercase; padding: 6px 14px; border-radius: 100px; margin-bottom: 18px; }
+  h1 { font-size: clamp(32px,5vw,58px); font-weight: 800; line-height: 1.05; letter-spacing: -.03em; margin-bottom: 12px; }
+  h1 span { color: #ff8c00; }
+  .sub { color: #777; font-size: 15px; }
+  .sbox { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 14px 18px; display: flex; gap: 10px; align-items: center; margin-bottom: 24px; transition: border-color .2s; }
+  .sbox:focus-within { border-color: rgba(255,140,0,0.45); }
+  .sicon { font-size: 18px; opacity: .4; flex-shrink: 0; }
+  .sinput { flex: 1; background: none; border: none; outline: none; color: #f0ede8; font-size: 15px; font-family: 'Syne', sans-serif; }
+  .sinput::placeholder { color: #444; }
+  .sbtn { background: #ff8c00; color: #0a0a0a; border: none; border-radius: 9px; padding: 11px 24px; font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px; cursor: pointer; transition: all .2s; white-space: nowrap; }
+  .sbtn:hover:not(:disabled) { background: #ffaa33; transform: translateY(-1px); }
+  .sbtn:disabled { opacity: .4; cursor: not-allowed; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 40px; justify-content: center; }
+  .chip { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 100px; padding: 5px 13px; font-size: 12px; font-family: 'DM Mono', monospace; color: #777; display: flex; align-items: center; gap: 5px; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  @media(max-width:580px){ .grid { grid-template-columns: 1fr; } }
+  .lcard { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 14px; padding: 22px; animation: pulse 1.5s ease-in-out infinite; }
+  .ll { height: 11px; background: rgba(255,255,255,0.09); border-radius: 5px; margin-bottom: 9px; }
+  @keyframes pulse { 0%,100%{opacity:.4} 50%{opacity:.9} }
+  .rcard { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 22px; position: relative; transition: all .2s; }
+  .rcard.best { border-color: rgba(255,140,0,0.5); background: rgba(255,140,0,0.07); }
+  .rcard.nf { opacity: .38; }
+  .rcard:hover:not(.nf) { transform: translateY(-2px); }
+  .bbadge { position: absolute; top: 13px; right: 13px; background: #ff8c00; color: #0a0a0a; font-size: 10px; font-family: 'DM Mono', monospace; font-weight: 500; letter-spacing: .1em; padding: 3px 9px; border-radius: 100px; text-transform: uppercase; }
+  .slabel { font-size: 11px; font-family: 'DM Mono', monospace; color: #555; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 9px; display: flex; align-items: center; gap: 5px; }
+  .pname { font-size: 13px; font-weight: 600; color: #ccc; margin-bottom: 14px; line-height: 1.4; min-height: 36px; }
+  .price { font-size: 28px; font-weight: 800; letter-spacing: -.03em; color: #f0ede8; margin-bottom: 13px; }
+  .rcard.best .price { color: #ff8c00; }
+  .nfmsg { font-size: 13px; color: #444; font-family: 'DM Mono', monospace; padding-top: 8px; }
+  .vbtn { display: inline-flex; align-items: center; gap: 5px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1); border-radius: 7px; padding: 7px 13px; font-size: 12px; font-family: 'DM Mono', monospace; color: #999; text-decoration: none; transition: all .2s; }
+  .vbtn:hover { background: rgba(255,255,255,0.12); color: #f0ede8; }
+  .rcard.best .vbtn { background: rgba(255,140,0,0.15); border-color: rgba(255,140,0,0.3); color: #ff8c00; }
+  .sumbar { margin-top: 20px; background: rgba(255,140,0,0.08); border: 1px solid rgba(255,140,0,0.2); border-radius: 13px; padding: 18px 22px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  .slbl { font-size: 11px; color: #777; font-family: 'DM Mono', monospace; margin-bottom: 3px; }
+  .sval { font-size: 19px; font-weight: 800; color: #ff8c00; letter-spacing: -.02em; }
+  .savchip { background: rgba(0,200,100,0.12); border: 1px solid rgba(0,200,100,0.25); color: #00c864; font-size: 12px; font-family: 'DM Mono', monospace; padding: 7px 14px; border-radius: 100px; }
+  .empty { text-align: center; padding: 56px 20px; color: #3a3a3a; }
+  .eicon { font-size: 44px; margin-bottom: 14px; }
+  .etxt { font-size: 14px; font-family: 'DM Mono', monospace; line-height: 1.6; }
+  .rhead { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px; flex-wrap: wrap; gap: 6px; }
+  .rlbl { font-size: 11px; font-family: 'DM Mono', monospace; color: #444; letter-spacing: .1em; text-transform: uppercase; }
+  .rq { font-size: 13px; font-family: 'DM Mono', monospace; color: #ff8c00; }
+  .error-bar { background: rgba(255,60,60,0.1); border: 1px solid rgba(255,60,60,0.3); color: #ff6b6b; font-size: 13px; font-family: 'DM Mono', monospace; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div class="wrap">
+  <div class="header">
+    <div class="badge">🇦🇷 Argentina · Electrodomésticos</div>
+    <h1>Comparador de<br><span>Precios</span></h1>
+    <p class="sub">Buscá en Fravega, MercadoLibre, Garbarino y Musimundo al mismo tiempo</p>
+  </div>
+
+  <div class="sbox">
+    <span class="sicon">🔍</span>
+    <input class="sinput" id="queryInput" type="text" placeholder="Ej: heladera Samsung no frost, smart TV LG 55 pulgadas..." />
+    <button class="sbtn" id="searchBtn" onclick="handleSearch()">Comparar</button>
+  </div>
+
+  <div class="chips">
+    <div class="chip">🔴 Fravega</div>
+    <div class="chip">🟡 MercadoLibre</div>
+    <div class="chip">🟠 Garbarino</div>
+    <div class="chip">🔵 Musimundo</div>
+  </div>
+
+  <div id="results">
+    <div class="empty">
+      <div class="eicon">⚡</div>
+      <div class="etxt">Escribí un producto y presioná Comparar</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_KEY = "AIzaSyAk_JoTIxH1nZROH5n8DhHQWzCrzwxhWWM";
+const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${API_KEY}`;
+
+const STORES = [
+  { id: "fravega",      name: "Fravega",      logo: "🔴", domain: "fravega.com" },
+  { id: "mercadolibre", name: "MercadoLibre", logo: "🟡", domain: "mercadolibre.com.ar" },
+  { id: "garbarino",    name: "Garbarino",    logo: "🟠", domain: "garbarino.com" },
+  { id: "musimundo",    name: "Musimundo",    logo: "🔵", domain: "musimundo.com" },
+];
+
+function extractJSON(raw, storeId, storeName) {
+  try {
+    const cleaned = raw.replace(/```json|```/g, "").trim();
+    const match = cleaned.match(/\{[\s\S]*?\}/);
+    if (!match) throw new Error("no json");
+    return JSON.parse(match[0]);
+  } catch {
+    return { found: false, store: storeId, storeName };
+  }
+}
+
+function formatPrice(p) {
+  if (!p) return null;
+  return "$" + Math.round(p).toLocaleString("es-AR");
+}
+
+async function searchStore(store, query) {
+  const prompt = `Buscá el producto "${query}" en ${store.name} Argentina (${store.domain}) y encontrá su precio actual. Respondé ÚNICAMENTE con un objeto JSON sin texto adicional ni backticks markdown:
+{"found":true,"store":"${store.id}","storeName":"${store.name}","productName":"nombre exacto del producto","price":999999,"priceFormatted":"$999.999","url":"https://...","inStock":true}
+Si no encontrás el producto:
+{"found":false,"store":"${store.id}","storeName":"${store.name}","productName":null,"price":null,"priceFormatted":null,"url":null,"inStock":false}
+El campo price debe ser número entero sin separadores. Solo respondé con el JSON.`;
+
+  try {
+    const res = await fetch(GEMINI_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        tools: [{ google_search: {} }],
+        generationConfig: { temperature: 0.1, maxOutputTokens: 500 }
+      })
+    });
+
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+
+    const text = data.candidates?.[0]?.content?.parts
+      ?.map(p => p.text || "")
+      .join("\n") || "";
+
+    return extractJSON(text, store.id, store.name);
+  } catch(e) {
+    console.error(store.name, e);
+    return { found: false, store: store.id, storeName: store.name, error: e.message };
+  }
+}
+
+function showLoading() {
+  document.getElementById("results").innerHTML = `
+    <div class="grid">
+      ${STORES.map(s => `
+        <div class="lcard">
+          <div class="slabel">${s.logo} ${s.name}</div>
+          <div class="ll" style="width:55%"></div>
+          <div class="ll" style="width:80%"></div>
+          <div class="ll" style="width:100%"></div>
+          <div class="ll" style="width:45%"></div>
+        </div>
+      `).join("")}
+    </div>`;
+}
+
+function showResults(results, query) {
+  const found = results.filter(r => r.found && r.price);
+  const minPrice = found.length ? Math.min(...found.map(r => r.price)) : null;
+  const maxPrice = found.length > 1 ? Math.max(...found.map(r => r.price)) : null;
+
+  const errors = results.filter(r => r.error).map(r => `${r.storeName}: ${r.error}`).join(" | ");
+  const errorBar = errors ? `<div class="error-bar">⚠️ ${errors}</div>` : "";
+
+  const cards = results.map(r => {
+    const isBest = r.found && r.price === minPrice;
+    const cardClass = `rcard${isBest ? " best" : ""}${!r.found ? " nf" : ""}`;
+    const content = r.found
+      ? `<div class="pname">${r.productName || ""}</div>
+         <div class="price">${r.priceFormatted || formatPrice(r.price)}</div>
+         ${r.url ? `<a class="vbtn" href="${r.url}" target="_blank">Ver producto →</a>` : ""}`
+      : `<div class="nfmsg">Producto no encontrado</div>`;
+    return `
+      <div class="${cardClass}">
+        ${isBest ? '<div class="bbadge">✦ Mejor precio</div>' : ""}
+        <div class="slabel">${r.logo || STORES.find(s=>s.id===r.store)?.logo || ""} ${r.storeName}</div>
+        ${content}
+      </div>`;
+  }).join("");
+
+  let summary = "";
+  if (found.length > 1) {
+    const best = results.find(r => r.price === minPrice);
+    const savings = maxPrice - minPrice;
+    summary = `
+      <div class="sumbar">
+        <div><div class="slbl">Mejor precio en</div><div class="sval">${best?.storeName}</div></div>
+        <div><div class="slbl">Precio más bajo</div><div class="sval">${formatPrice(minPrice)}</div></div>
+        ${savings > 0 ? `<div class="savchip">Ahorrás ${formatPrice(savings)} vs el más caro</div>` : ""}
+      </div>`;
+  }
+
+  const empty = found.length === 0
+    ? `${errorBar}<div class="empty"><div class="eicon">📦</div><div class="etxt">No se encontró el producto.<br>Probá con otro nombre o descripción.</div></div>`
+    : "";
+
+  document.getElementById("results").innerHTML = `
+    <div class="rhead">
+      <span class="rlbl">Resultados</span>
+      <span class="rq">"${query}"</span>
+    </div>
+    <div class="grid">${cards}</div>
+    ${summary}
+    ${empty}`;
+}
+
+async function handleSearch() {
+  const input = document.getElementById("queryInput");
+  const btn = document.getElementById("searchBtn");
+  const query = input.value.trim();
+  if (!query) return;
+
+  btn.disabled = true;
+  btn.textContent = "Buscando...";
+  showLoading();
+
+  const allResults = await Promise.all(STORES.map(s => searchStore(s, query)));
+  allResults.forEach((r, i) => { r.logo = STORES[i].logo; });
+
+  showResults(allResults, query);
+  btn.disabled = false;
+  btn.textContent = "Comparar";
+}
+
+document.getElementById("queryInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") handleSearch();
+});
+</script>
+</body>
+</html>
